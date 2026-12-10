@@ -1,4 +1,5 @@
 --NOTE: leader ll for iwe almost(code action)
+vim.loader.enable()
 vim.opt.rtp:prepend(vim.fn.stdpath('config'))
 vim.g.loaded_gzip = 1
 vim.g.loaded_tar = 1
@@ -18,6 +19,7 @@ vim.g.mapleader = ' '
 vim.keymap.set('n', '<leader>ll', vim.lsp.buf.code_action)
 vim.opt.scrollback = 100000
 
+vim.o.messagesopt = 'hit-enter,history:500,progress:c,timeout:4000,maxheight:50'
 require("vim._core.ui2").enable {
 	enable = true,
 	msg = { -- Options related to the message module.
@@ -26,15 +28,11 @@ require("vim._core.ui2").enable {
 		---@type string|table<string, 'cmd'|'msg'|'pager'> Default message target
 		---or table mapping |ui-messages| kinds and triggers to a target.
 		targets = "cmd",
-		cmd = {    -- Options related to messages in the cmdline window.
-			height = 0.5, -- Maximum height while expanded for messages beyond 'cmdheight'.
-		},
 		dialog = { -- Options related to dialog window.
 			height = 0.5, -- Maximum height.
 		},
 		msg = {    -- Options related to msg window.
 			height = 0.5, -- Maximum height.
-			timeout = 4000, -- Time a message is visible in the message window.
 		},
 		pager = {  -- Options related to message window.
 			height = 0.5, -- Maximum height.
@@ -1389,24 +1387,17 @@ require('lazy').setup({
 					map('gO', require('telescope.builtin').lsp_document_symbols, 'Open Document Symbols')
 					map('gW', require('telescope.builtin').lsp_dynamic_workspace_symbols, 'Open Workspace Symbols')
 					map('grt', require('telescope.builtin').lsp_type_definitions, '[G]oto [T]ype Definition')
-					local function client_supports_method(client, method, bufnr)
-						if vim.fn.has 'nvim-0.11' == 1 then
-							return client:supports_method(method, bufnr)
-						else
-							return client.supports_method(method, { bufnr = bufnr })
-						end
-					end
 					local client = vim.lsp.get_client_by_id(event.data.client_id)
-					if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
+					if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
 						local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight',
 							{ clear = false })
 						vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-							buffer = event.buf,
+							buf = event.buf,
 							group = highlight_augroup,
 							callback = vim.lsp.buf.document_highlight,
 						})
 						vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-							buffer = event.buf,
+							buf = event.buf,
 							group = highlight_augroup,
 							callback = vim.lsp.buf.clear_references,
 						})
@@ -1414,11 +1405,11 @@ require('lazy').setup({
 							group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
 							callback = function(event2)
 								vim.lsp.buf.clear_references()
-								vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+								vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buf = event2.buf }
 							end,
 						})
 					end
-					if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
+					if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
 						map('<leader>th', function()
 							vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
 						end, '[T]oggle Inlay [H]ints')
@@ -1453,7 +1444,7 @@ require('lazy').setup({
 			}
 			local on_attach = function(client, bufnr)
 				-- vim.notify('LSP attached: ' .. client.name .. ' to buffer ' .. bufnr, vim.log.levels.DEBUG)
-				vim.api.nvim_buf_set_option(bufnr, 'omnifunc', 'v:lua.vim.lsp.omnifunc')
+				vim.bo[bufnr].omnifunc = 'v:lua.vim.lsp.omnifunc'
 				local bufopts = { noremap = true, silent = true, buffer = bufnr }
 				vim.keymap.set('n', 'K', vim.lsp.buf.hover, bufopts)
 				vim.keymap.set('i', '<C-k>', vim.lsp.buf.signature_help, bufopts)
